@@ -17,6 +17,7 @@ public class CsvDateConverter : JsonConverter<DateTime>
 
 	public override void Write(Utf8JsonWriter writer, DateTime value, JsonSerializerOptions options)
 	{
-		writer.WriteStringValue(value.ToString("yyyy-MM-dd HH:mm:ss"));
+		// Fork (74식 #719): the format Read parses; "yyyy-MM-dd" could not be read back
+		writer.WriteStringValue(DateTimeHelper.TimeToCSVString(value));
 	}
 }

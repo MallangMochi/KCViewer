@@ -123,6 +123,9 @@
   <data name="HighAngleDirector" xml:space="preserve">
     <value>High-Angle Gun+AAFD</value>
   </data>
+  <data name="HighAngleDirector9AA" xml:space="preserve">
+    <value>High-Angle Gun (AA &gt;= 9)</value>
+  </data>
   <data name="HighAngleWithoutDirector" xml:space="preserve">
     <value>High-Angle Gun (without AAFD)</value>
   </data>

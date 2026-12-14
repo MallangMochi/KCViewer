@@ -123,6 +123,9 @@
   <data name="HighAngleDirector" xml:space="preserve">
     <value>고각포+고사장치</value>
   </data>
+  <data name="HighAngleDirector9AA" xml:space="preserve">
+    <value>고각포(대공 9 이상)</value>
+  </data>
   <data name="HighAngleWithoutDirector" xml:space="preserve">
     <value>고각포(비고사장치)</value>
   </data>

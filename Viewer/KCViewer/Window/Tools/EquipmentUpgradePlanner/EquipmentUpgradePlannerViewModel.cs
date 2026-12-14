@@ -5,10 +5,12 @@ using System.Windows;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using CommunityToolkit.Mvvm.Input;
 using KCViewer.Avalonia.Dialogs.EquipmentSelector;
+using KCViewer.Avalonia.Translation.EquipmentUpgrade;
 using KCViewer.Common;
 using KCViewer.Core.Services;
 using KCViewer.Core.Types;
 using KCViewer.Core.Types.Mocks;
+using KCViewer.Core.Types.Serialization.EquipmentUpgrade;
 using KCViewer.Data;
 using KCViewer.Fork.KcvViews;
 using KCViewer.ViewModels;
@@ -70,7 +72,7 @@ public partial class EquipmentUpgradePlannerViewModel : WindowViewModelBase
 		EquipmentUpgradePlanItemViewModel newPlan = EquipmentUpgradePlanManager.MakePlanViewModel(new());
 
 		// Use a setting to set default level ?
-		newPlan.DesiredUpgradeLevel = UpgradeLevel.Max;
+		newPlan.DesiredUpgradeLevel = GetDefaultLevelForUpgradePlan(equipmentSelector.SelectedEquipment);
 		newPlan.EquipmentId = equipmentSelector.SelectedEquipment.MasterID;
 
 		if (newPlan.OpenPlanDialog())
@@ -98,7 +100,7 @@ public partial class EquipmentUpgradePlannerViewModel : WindowViewModelBase
 		EquipmentUpgradePlanItemViewModel newPlan = EquipmentUpgradePlanManager.MakePlanViewModel(new());
 
 		// Use a setting to set default level ?
-		newPlan.DesiredUpgradeLevel = UpgradeLevel.Max;
+		newPlan.DesiredUpgradeLevel = GetDefaultLevelForUpgradePlan(equipmentSelector.SelectedEquipment);
 		newPlan.EquipmentMasterDataId = equipmentSelector.SelectedEquipment.EquipmentId;
 
 		if (newPlan.OpenPlanDialog())
@@ -106,6 +108,15 @@ public partial class EquipmentUpgradePlannerViewModel : WindowViewModelBase
 			EquipmentUpgradePlanManager.AddPlan(newPlan);
 			EquipmentUpgradePlanManager.Save();
 		}
+	}
+
+	// Returns max by default, unless there's a level limit on that equipment
+	public UpgradeLevel GetDefaultLevelForUpgradePlan(IEquipmentData equipment)
+	{
+		EquipmentUpgradeDataService upgradeData = KCDatabase.Instance.Translation.EquipmentUpgrade;
+		EquipmentUpgradeDataModel? data = upgradeData.UpgradeList.FirstOrDefault(upgrade => upgrade.EquipmentId == equipment.EquipmentID);
+
+		return data?.MaxUpgradeLevel ?? UpgradeLevel.Max;
 	}
 
 	[RelayCommand]

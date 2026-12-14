@@ -125,6 +125,12 @@ public static class Extensions
 			conditions.Add($"{AaciResources.HighAngleDirector} >= {condition.HighAngleDirector}");
 		}
 
+		// Fork: 74식 added this condition (AACI 53) without a text for it
+		if (condition.HighAngleDirector9AA > 0)
+		{
+			conditions.Add($"{AaciResources.HighAngleDirector9AA} >= {condition.HighAngleDirector9AA}");
+		}
+
 		if (condition.HighAngleWithoutDirector > 0)
 		{
 			conditions.Add($"{AaciResources.HighAngleWithoutDirector} >= {condition.HighAngleWithoutDirector}");

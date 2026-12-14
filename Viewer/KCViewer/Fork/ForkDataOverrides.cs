@@ -94,10 +94,11 @@ public static class ForkDataOverrides
 			.ToList();
 	}
 
+	/// <summary>Only the files this version handles: a later one that handles another still sees that one as changed.</summary>
 	public static void WriteLocalVersions(Dictionary<string, int> versions)
 	{
 		Directory.CreateDirectory(OverrideFolder);
-		File.WriteAllText(LocalVersionFile, JsonSerializer.Serialize(versions));
+		File.WriteAllText(LocalVersionFile, JsonSerializer.Serialize(versions.Where(v => Handles(v.Key)).ToDictionary()));
 	}
 
 	/// <summary>Our file fetched, or removed when the address no longer has it; false when it could not be fetched.</summary>

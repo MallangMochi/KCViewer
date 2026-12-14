@@ -7,6 +7,7 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Windows;
 using KCViewer.Avalonia.Translation;
 using KCViewer.Core.Types;
 using KCViewer.Data;
@@ -47,6 +48,14 @@ public class SoftwareUpdater
 
 	/// <summary>Fork: our changes to EO's data at the translations' address (ForkDataOverrides); null when unread.</summary>
 	private static Dictionary<string, int>? RemoteOverrideVersions { get; set; }
+
+	/// <summary>Fork: whether this check could read EO's update.json; the local versions are written only then.</summary>
+	private static bool RemoteDataVersionsRead { get; set; }
+
+	private static JsonSerializerOptions JsonSerializerOptions { get; } = new()
+	{
+		WriteIndented = true,
+	};
 
 	private static string DataUpdateFile => Path.Join(DataConstants.WorkingFolder, "update.json");
 	private static string TranslationUpdateFile => Path.Join(DataConstants.TranslationFolder(CurrentTranslationLanguage), "update.json");
@@ -104,11 +113,17 @@ public class SoftwareUpdater
 			// only update the update files after all files were downloaded successfully
 			if (allDownloaded)
 			{
-				await DownloadData("update.json", DataType.None);
-
-				if (TranslationsAvailable)
+				// Fork (74식 #719): the versions the files were chosen by, only the fields this viewer reads, instead of
+				// update.json fetched again: that one could be newer than the files fetched, and it kept the versions
+				// of files this viewer does not fetch, so a later one that does saw them as fetched already
+				if (RemoteDataVersionsRead)
 				{
-					await DownloadData("update.json", DataType.Translation);
+					await WriteLocalVersions(DataUpdateFile, JsonSerializer.Serialize(LatestDataVersion, JsonSerializerOptions));
+
+					if (TranslationsAvailable)
+					{
+						await WriteLocalVersions(TranslationUpdateFile, JsonSerializer.Serialize(LatestTranslationVersion, JsonSerializerOptions));
+					}
 				}
 
 				if (overrides.Count > 0)
@@ -120,11 +135,11 @@ public class SoftwareUpdater
 			if (downloaded.Any(ok => ok) || remerged)
 			{
 				await KCDatabase.Instance.Translation.Initialize();
-				KCDatabase.Instance.SystemQuestTrackerManager.Load();
+				await Application.Current.Dispatcher.InvokeAsync(KCDatabase.Instance.SystemQuestTrackerManager.Load);
 				Logger.Add(2, SoftwareInformationResources.TranslationFilesUpdated);
 			}
 
-			if (allDownloaded)
+			if (allDownloaded && RemoteDataVersionsRead)
 			{
 				CurrentDataVersion = LatestDataVersion;
 				CurrentTranslationVersion = LatestTranslationVersion;
@@ -141,6 +156,14 @@ public class SoftwareUpdater
 	}
 
 	private static SemaphoreSlim UpdateCheckGate { get; } = new(1, 1);
+
+	/// <summary>Fork: written next to it and then swapped in, as <see cref="DownloadData"/> writes a file.</summary>
+	private static async Task WriteLocalVersions(string path, string json)
+	{
+		string temporary = path + ".download";
+		await File.WriteAllTextAsync(temporary, json);
+		File.Move(temporary, path, overwrite: true);
+	}
 
 	/// <summary>Fork: <see cref="DownloadData"/> logs a failure; the file is fetched again at the next check.</summary>
 	private static async Task<bool> TryDownloadData(string fileName, DataType type)
@@ -217,6 +240,8 @@ public class SoftwareUpdater
 	/// <returns></returns>
 	private static async Task ReadRemoteAndLocalUpdateData()
 	{
+		RemoteDataVersionsRead = false;
+
 		using HttpClient client = new HttpClient();
 		using HttpResponseMessage dataUpdateResponse = await client.GetAsync(DataUpdateURL);
 
@@ -231,9 +256,15 @@ public class SoftwareUpdater
 
 		bool updateDataReceived = !string.IsNullOrEmpty(dataUpdateData);
 
+		// Fork: an answer that is not update.json (an error page) is not written as the local versions
+		(SoftwareUpdateData, TranslationUpdateData)? latest = updateDataReceived
+			? TryParseUpdate(dataUpdateData, translationUpdateData ?? "{}")
+			: null;
+		RemoteDataVersionsRead = latest is not null;
+
 		if (updateDataReceived)
 		{
-			(LatestDataVersion, LatestTranslationVersion) = ParseUpdate(dataUpdateData, translationUpdateData ?? "{}");
+			(LatestDataVersion, LatestTranslationVersion) = latest ?? (new(), new());
 		}
 
 		// Fork: the local update files are no longer written here, before the files they list were downloaded; a
@@ -286,7 +317,11 @@ public class SoftwareUpdater
 		Logger.Add(2, message);
 	}
 
-	private static (SoftwareUpdateData, TranslationUpdateData) ParseUpdate(string dataJson, string translationJson)
+	private static (SoftwareUpdateData, TranslationUpdateData) ParseUpdate(string dataJson, string translationJson) =>
+		TryParseUpdate(dataJson, translationJson) ?? (new(), new());
+
+	/// <summary>Fork: null when either could not be read (<see cref="ParseUpdate"/> gives empty versions then).</summary>
+	private static (SoftwareUpdateData, TranslationUpdateData)? TryParseUpdate(string dataJson, string translationJson)
 	{
 		try
 		{
@@ -303,7 +338,7 @@ public class SoftwareUpdater
 			Logger.Add(3, SoftwareInformationResources.FailedToParseUpdateData + e.ToString());
 		}
 
-		return (new(), new());
+		return null;
 	}
 	
 	

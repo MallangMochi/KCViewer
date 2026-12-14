@@ -4,7 +4,6 @@ using KCViewer.Core.Services;
 using KCViewer.Core.Types;
 using KCViewer.Core.Types.Data;
 using KCViewer.Data.Battle;
-using KCViewer.Data.KanlogSubmission;
 using KCViewer.Data.KCReplayDbSubmission;
 using KCViewer.Data.PoiDbSubmission;
 using KCViewer.Data.Quest;
@@ -165,7 +164,6 @@ public sealed class KCDatabase : IKCDatabase
 	public TsunDbSubmissionManager TsunDbSubmission { get; private set; }
 	public DataService Translation { get; private set; }
 	public PoiDbSubmissionService PoiDbSubmission { get; private set; }
-	public KanlogSubmissionService KanlogSubmissionService { get; private set; }
 	public KCReplayDbSubmissionService KCReplayDbSubmission { get; private set; }
 
 	public ServerManager ServerManager { get; } = new();
@@ -218,7 +216,6 @@ public sealed class KCDatabase : IKCDatabase
 
 		TsunDbSubmission = new(ServerManager);
 		PoiDbSubmission = new(this, ServerManager);
-		KanlogSubmissionService = new(this, ServerManager);
 		KCReplayDbSubmission = new(ServerManager);
 		
 		Translation = new DataService(Configuration.Config.UI, SoftwareUpdaterService, EoLogger);

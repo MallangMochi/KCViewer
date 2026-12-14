@@ -123,6 +123,9 @@
   <data name="HighAngleDirector" xml:space="preserve">
     <value>高角炮+高射装置</value>
   </data>
+  <data name="HighAngleDirector9AA" xml:space="preserve">
+    <value>高角炮(对空9以上)</value>
+  </data>
   <data name="HighAngleWithoutDirector" xml:space="preserve">
     <value>高角炮(非高射装置)</value>
   </data>
