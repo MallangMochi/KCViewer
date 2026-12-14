@@ -7,7 +7,6 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
 using KCViewer.Avalonia.Translation;
 using KCViewer.Core.Types;
 using KCViewer.Data;
@@ -87,6 +86,10 @@ public class SoftwareUpdater
 			// failure of EO's address below does not stop it
 			await Fork.ForkShipDefaultEquipment.CheckAsync(TranslationRepoURL);
 
+			// Fork: the quest trackers' data, ours at the same address (Fork/QuestTrackers), in place of EO's
+			// QuestTrackers.json; it reloads the trackers itself when it fetched a new version
+			await Fork.QuestTrackers.QuestTrackerManager.CheckAsync(TranslationRepoURL);
+
 			await ReadRemoteAndLocalUpdateData();
 
 			List<(string FileName, DataType Type)> downloadList = GetDownloadList();
@@ -135,7 +138,6 @@ public class SoftwareUpdater
 			if (downloaded.Any(ok => ok) || remerged)
 			{
 				await KCDatabase.Instance.Translation.Initialize();
-				await Application.Current.Dispatcher.InvokeAsync(KCDatabase.Instance.SystemQuestTrackerManager.Load);
 				Logger.Add(2, SoftwareInformationResources.TranslationFilesUpdated);
 			}
 
@@ -200,11 +202,6 @@ public class SoftwareUpdater
 
 		if (CurrentTranslationVersion.Ship != LatestTranslationVersion.Ship)
 			downloadList.Add(("ship.json", DataType.Translation));
-
-		if (CurrentDataVersion.QuestTrackers < LatestDataVersion.QuestTrackers)
-		{
-			downloadList.Add(("QuestTrackers.json", DataType.Data));
-		}
 
 		if (CurrentDataVersion.QuestsMetadata < LatestDataVersion.QuestsMetadata)
 		{

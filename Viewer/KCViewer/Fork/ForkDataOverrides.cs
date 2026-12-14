@@ -20,20 +20,20 @@ namespace KCViewer.Fork;
 /// same key or are added. Only our entries are published, never EO's files (which carry no licence).
 /// <para>
 /// EO's file is kept as fetched in Data/Upstream, so a change of ours alone is merged again without fetching it;
-/// Override/update.json numbers our files ({"QuestTrackers.json": 2, ...}), as the translations' update.json does.
+/// Override/update.json numbers our files ({"QuestsMetadata.json": 2, ...}), as the translations' update.json does.
+/// The quest trackers are no longer EO's data: they are ours whole (Fork/QuestTrackers).
 /// Our file that cannot be applied leaves EO's file as it is (logged).
 /// </para>
 /// </summary>
 public static class ForkDataOverrides
 {
 	/// <summary>
-	/// The files that can be overridden and what tells two entries apart (EO's formats, 2026-10-17): a quest tracker by
-	/// its quest, quest metadata by id, an equipment upgrade by eq_id, a fit bonus by the equipment it is for (ids or
-	/// types), a lock by Id and a phase by Name, a map's routes by the map.
+	/// The files that can be overridden and what tells two entries apart (EO's formats, 2026-10-17): quest metadata by
+	/// id, an equipment upgrade by eq_id, a fit bonus by the equipment it is for (ids or types), a lock by Id and a phase
+	/// by Name, a map's routes by the map.
 	/// </summary>
 	private static readonly Dictionary<string, Func<JsonNode, JsonNode, (int Replaced, int Added)>> Mergers = new()
 	{
-		["QuestTrackers.json"] = (eo, ours) => MergeArray(eo, ours, n => n is JsonArray { Count: > 0 } a && a[0] is JsonArray { Count: > 0 } head ? head[0]?.ToJsonString() : null),
 		["QuestsMetadata.json"] = (eo, ours) => MergeArray(eo, ours, n => n?["id"]?.ToJsonString()),
 		["EquipmentUpgrades.json"] = (eo, ours) => MergeArray(eo, ours, n => n?["eq_id"]?.ToJsonString()),
 		["FitBonuses.json"] = (eo, ours) => MergeArray(eo, ours, FitBonusTarget),

@@ -97,7 +97,8 @@ public static class ForkShipDefaultEquipment
 
 				Directory.CreateDirectory(Folder);
 				WriteReplacing(DataPath, text);
-				WriteReplacing(LocalVersionPath, JsonSerializer.Serialize(new Dictionary<string, int> { [FileName] = version }));
+				// the folder's update.json also numbers the quest trackers (ForkViewerData): only this file's entry
+				ForkViewerData.WriteLocalVersion(FileName, version);
 				Logger.Add(2, ForkStrings.DefaultEquipmentFetched(version));
 			}
 		}

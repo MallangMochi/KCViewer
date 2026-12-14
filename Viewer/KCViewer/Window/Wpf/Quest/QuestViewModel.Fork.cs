@@ -94,10 +94,9 @@ public partial class QuestViewModel
 
 		KCDatabase db = KCDatabase.Instance;
 		TrackerViewModel? tracker = db.QuestTrackerManagers.GetTrackerById(quest.QuestID);
-		TrackerViewModel? systemTracker = db.SystemQuestTrackerManager.GetTrackerById(quest.QuestID);
 
 		if (tracker is { Tasks.Count: > 0 }) return ForkTasksDone(tracker);
-		if (systemTracker is { Tasks.Count: > 0 }) return ForkTasksDone(systemTracker);
+		if (db.QuestTrackers[quest.QuestID] is { Tasks.Count: > 0 } ourTracker) return ourTracker.IsDone;
 		if (db.QuestProgress.Progresses.ContainsKey(quest.QuestID)) return db.QuestProgress[quest.QuestID]?.IsCleared is true;
 
 		return false;
@@ -105,6 +104,44 @@ public partial class QuestViewModel
 
 	private static bool ForkTasksDone(TrackerViewModel tracker) =>
 		tracker.Model.Tasks.All(task => task is not null && task.Progress >= task.Count);
+
+	// The progress menu with our trackers (handoff/quest-tracker-v2-analysis-20261214.md 8절, user's decision
+	// "진행 조건이 단일인 경우 +1 -1 초기화 적용"): 진척 +1 / -1 / 리셋 work on a quest's one task; with more tasks they are
+	// off and 진척 상황 수정 changes them. A quest the viewer's old progress counts keeps its menu as before.
+
+	/// <summary>진척 +1 / -1 / 리셋: a quest with our tracker of one task, or one the viewer's old progress counts.</summary>
+	public bool ForkProgressStepEnabled => SelectedQuest is { } quest && (KCDatabase.Instance.QuestTrackers[quest.QuestId] is { } tracker
+		? tracker.SingleTask is not null
+		: KCDatabase.Instance.QuestProgress.Progresses.ContainsKey(quest.QuestId));
+
+	/// <summary>진척 상황 수정: a quest with our tracker.</summary>
+	public bool ForkModifyProgressEnabled => SelectedQuest is { } quest && KCDatabase.Instance.QuestTrackers[quest.QuestId] is not null;
+
+	/// <summary>+1 or -1 on our tracker's one task; false when the quest has no tracker of ours (the old progress then).</summary>
+	private bool ForkStepTracker(int questId, int step)
+	{
+		if (KCDatabase.Instance.QuestTrackers[questId] is not { } tracker) return false;
+
+		if (tracker.SingleTask is { } task)
+		{
+			task.Progress += step;
+			Updated();
+		}
+
+		return true;
+	}
+
+	private static void ForkModifyProgress(int questId)
+	{
+		if (KCDatabase.Instance.QuestTrackers[questId] is not { } tracker) return;
+
+		QuestData? quest = KCDatabase.Instance.Quest.Quests.ContainsKey(questId) ? KCDatabase.Instance.Quest[questId] : null;
+		KcvQuestProgressWindow window = new(new KcvQuestProgressViewModel(tracker, quest))
+		{
+			Owner = System.Windows.Application.Current?.MainWindow,
+		};
+		window.ShowDialog();
+	}
 
 	// The menu's copy and searches by the game's title (mockup 20261111-quest-menu-v5, approved 2026-11-11 "구현"):
 	// 임무 제목을 복사 (원문)(O); zekamashi (Z, its own search, the title alone), Google (G), DuckDuckGo (D), Startpage (S)

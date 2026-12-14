@@ -102,12 +102,29 @@
 		</ContextMenu>
 
 		<ContextMenu x:Key="ProgressContextMenu" DataContext="{StaticResource Proxy}">
-			<MenuItem Command="{Binding DataContext.MenuProgress_Increment_ClickCommand}" Header="{Binding DataContext.FormQuest.MenuProgress_Increment}" />
-			<MenuItem Command="{Binding DataContext.MenuProgress_Decrement_ClickCommand}" Header="{Binding DataContext.FormQuest.MenuProgress_Decrement}" />
+			<!--  Fork: +1 / -1 / 리셋 on a quest's one task, 진척 상황 수정 for a quest with a tracker (QuestViewModel.Fork.cs)  -->
+			<MenuItem
+				Command="{Binding DataContext.MenuProgress_Increment_ClickCommand}"
+				Header="{Binding DataContext.FormQuest.MenuProgress_Increment}"
+				IsEnabled="{Binding DataContext.ForkProgressStepEnabled}"
+				/>
+			<MenuItem
+				Command="{Binding DataContext.MenuProgress_Decrement_ClickCommand}"
+				Header="{Binding DataContext.FormQuest.MenuProgress_Decrement}"
+				IsEnabled="{Binding DataContext.ForkProgressStepEnabled}"
+				/>
 			<Separator />
-			<MenuItem Command="{Binding DataContext.MenuProgress_Reset_ClickCommand}" Header="{Binding DataContext.FormQuest.MenuProgress_Reset}" />
+			<MenuItem
+				Command="{Binding DataContext.MenuProgress_Reset_ClickCommand}"
+				Header="{Binding DataContext.FormQuest.MenuProgress_Reset}"
+				IsEnabled="{Binding DataContext.ForkProgressStepEnabled}"
+				/>
 			<Separator />
-			<MenuItem Command="{Binding DataContext.ManageTrackerCommand}" Header="{Binding DataContext.FormQuest.ModifyProgress}" />
+			<MenuItem
+				Command="{Binding DataContext.ManageTrackerCommand}"
+				Header="{Binding DataContext.FormQuest.ModifyProgress}"
+				IsEnabled="{Binding DataContext.ForkModifyProgressEnabled}"
+				/>
 		</ContextMenu>
 
 		<!--  Flat rows: no selection chrome, a quiet highlight for the selected quest (the menu acts on it)  -->

@@ -77,10 +77,8 @@ public partial class QuestTrackerManagerViewModel : QuestTrackerManagerBase
 	[RelayCommand]
 	private void CopyAllTrackersToClipboard()
 	{
-		// Copy all trackers from quest tracker manager and system trackers.
-		// In case of duplicates, the one from quest tracker manager will be copied.
+		// Fork: the system trackers are ours now (Fork/QuestTrackers), not this window's format; only the user's
 		List<TrackerModel> trackers = Trackers
-			.Union(KCDatabase.Instance.SystemQuestTrackerManager.Trackers)
 			.Select(t => t.Model)
 			.DistinctBy(t => t.Quest.Id)
 			.ToList();
@@ -156,23 +154,6 @@ public partial class QuestTrackerManagerViewModel : QuestTrackerManagerBase
 		if (Trackers.FirstOrDefault(t => t.Model.Quest.Id == questId) is { } tracker)
 		{
 			tracker.ShowDetails = true;
-		}
-		else if (KCDatabase.Instance.SystemQuestTrackerManager.Trackers.FirstOrDefault(t => t.Model.Quest.Id == questId)
-				 is { } systemTracker)
-		{
-			TrackerModel? copiedTracker = DeserializeTrackers(systemTracker.SerializeTracker()).FirstOrDefault();
-			if (copiedTracker is null)
-			{
-				// log
-				// no idea how copying could fail
-				return;
-			}
-
-			TrackerViewModel vm = new(copiedTracker, ShipSelectorFactory) { ShowDetails = true };
-
-			vm.SetProgress(systemTracker.GetProgress());
-
-			Trackers.Add(vm);
 		}
 		else
 		{

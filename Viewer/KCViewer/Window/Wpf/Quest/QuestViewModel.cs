@@ -411,21 +411,25 @@ public partial class QuestViewModel : AnchorableViewModel
 
 			{
 				var progress = KCDatabase.Instance.QuestProgress[q.QuestID];
-				var tracker = KCDatabase.Instance.QuestTrackerManagers.GetTrackerById(q.QuestID) ??
-							  KCDatabase.Instance.SystemQuestTrackerManager.GetTrackerById(q.QuestID);
+				TrackerViewModel? userTracker = KCDatabase.Instance.QuestTrackerManagers.GetTrackerById(q.QuestID);
+				// Fork: the system trackers are ours (Fork/QuestTrackers); their fleet condition line as approved
+				// (mockups 20261214-quest-tracker-conditions-v3, 20261214-quest-tracker-hardcoded-v4)
+				Fork.QuestTrackers.QuestTracker? ourTracker = KCDatabase.Instance.QuestTrackers[q.QuestID];
 
 				row.QuestView_NameToolTip = $"{row.QuestView_Name} (ID: {q.QuestID})\r\n{q.Description}";
 
-				string? clearCondition = tracker?.ClearCondition ?? progress?.GetClearCondition();
+				string? clearCondition = userTracker?.ClearCondition ?? ourTracker?.ClearCondition ?? progress?.GetClearCondition();
 
 				if (!string.IsNullOrEmpty(clearCondition))
 				{
 					row.QuestView_NameToolTip += $"\r\n{clearCondition}";
 				}
 
-				if (!string.IsNullOrEmpty(tracker?.GroupConditions.Display))
+				string? conditionLine = userTracker is not null ? userTracker.GroupConditions.Display : ourTracker?.ConditionDisplay;
+
+				if (!string.IsNullOrEmpty(conditionLine))
 				{
-					row.QuestView_NameToolTip += $"\r\n{tracker?.GroupConditions.Display}";
+					row.QuestView_NameToolTip += $"\r\n{conditionLine}";
 				}
 
 				StringBuilder toolTipExtra = new(); 
@@ -462,17 +466,17 @@ public partial class QuestViewModel : AnchorableViewModel
 				else
 				{
 					TrackerViewModel? tracker = KCDatabase.Instance.QuestTrackerManagers.GetTrackerById(q.QuestID);
-					TrackerViewModel? systemTracker = KCDatabase.Instance.SystemQuestTrackerManager.GetTrackerById(q.QuestID);
+					Fork.QuestTrackers.QuestTracker? ourTracker = KCDatabase.Instance.QuestTrackers[q.QuestID];
 
 					if (tracker is { Tasks.Count: > 0 })
 					{
 						value = tracker.ProgressDisplay;
 						tag = tracker.Progress;
 					}
-					else if (systemTracker is { Tasks.Count: > 0 })
+					else if (ourTracker is { Tasks.Count: > 0 })
 					{
-						value = systemTracker.ProgressDisplay;
-						tag = systemTracker.Progress;
+						value = ourTracker.ProgressDisplay;
+						tag = ourTracker.Ratio;
 					}
 					else if (KCDatabase.Instance.QuestProgress.Progresses.ContainsKey(q.QuestID))
 					{
@@ -672,6 +676,9 @@ public partial class QuestViewModel : AnchorableViewModel
 
 		int id = SelectedQuest.QuestId;
 
+		// Fork: a quest with our tracker: its one task (the menu is off with more, ForkProgressStepEnabled)
+		if (ForkStepTracker(id, 1)) return;
+
 		var quest = KCDatabase.Instance.Quest[id];
 		var progress = KCDatabase.Instance.QuestProgress[id];
 
@@ -696,6 +703,8 @@ public partial class QuestViewModel : AnchorableViewModel
 		if (SelectedQuest is null) return;
 
 		int id = SelectedQuest.QuestId;
+
+		if (ForkStepTracker(id, -1)) return;
 
 		var quest = KCDatabase.Instance.Quest[id];
 		var progress = KCDatabase.Instance.QuestProgress[id];
@@ -724,6 +733,25 @@ public partial class QuestViewModel : AnchorableViewModel
 
 		QuestData? quest = KCDatabase.Instance.Quest[id];
 		ProgressData? progress = KCDatabase.Instance.QuestProgress[id];
+
+		// Fork: a quest with our tracker: its one task to 0, after the same question (the menu is off with more)
+		if (KCDatabase.Instance.QuestTrackers[id] is { } ourTracker)
+		{
+			if (ourTracker.SingleTask is not { } task) return;
+			if (MessageBox.Show(
+					string.Format(QuestResources.QuestResetConfirmationText, (quest != null ? ($"『{quest.Name}』") : ($"ID: {id} "))),
+					QuestResources.QuestResetConfirmationCaption,
+					MessageBoxButtons.YesNo,
+					MessageBoxIcon.Exclamation,
+					MessageBoxDefaultButton.Button1) is not DialogResult.Yes)
+			{
+				return;
+			}
+
+			task.Progress = 0;
+			Updated();
+			return;
+		}
 
 		if (id == -1 || (quest == null && progress == null)) return;
 
@@ -755,7 +783,8 @@ public partial class QuestViewModel : AnchorableViewModel
 	{
 		if (SelectedQuest is null) return;
 
-		KCDatabase.Instance.QuestTrackerManagers.ManageTracker(SelectedQuest.QuestId);
-		Fork.KcvViews.KcvCalcWindows.Show(KCDatabase.Instance.QuestTrackerManagers); // Fork: KanColleViewer's style
+		// Fork: 진척 상황 수정 for a quest with our tracker (mockup 20261214-quest-progress-edit-v2, approved "진척시안 승인");
+		// the menu is off for a quest without one (the user's own trackers are not edited here any more)
+		ForkModifyProgress(SelectedQuest.QuestId);
 	}
 }

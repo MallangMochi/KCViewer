@@ -177,8 +177,8 @@ public sealed class KCDatabase : IKCDatabase
 	private QuestTrackerManagerViewModel? _questRequirements;
 	public QuestTrackerManagerViewModel QuestTrackerManagers => _questRequirements ??= new();
 
-	private SystemQuestTrackerManager? _systemQuestTrackerManager;
-	public SystemQuestTrackerManager SystemQuestTrackerManager => _systemQuestTrackerManager ??= new();
+	/// <summary>Fork: the quest trackers, ours (Fork/QuestTrackers), in place of the system quest tracker.</summary>
+	public Fork.QuestTrackers.QuestTrackerManager QuestTrackers { get; } = new();
 
 	public HomePortSupplyService HomePortSupplyService { get; } = new();
 
@@ -274,7 +274,7 @@ public sealed class KCDatabase : IKCDatabase
 		}
 
 		QuestTrackerManagers.Load();
-		SystemQuestTrackerManager.Load();
+		QuestTrackers.Load();
 	}
 
 	public void Save()
@@ -282,7 +282,7 @@ public sealed class KCDatabase : IKCDatabase
 		ShipGroup.Save();
 		QuestProgress.Save();
 		QuestTrackerManagers.Save();
-		SystemQuestTrackerManager.Save();
+		QuestTrackers.Save();
 	}
 
 }
