@@ -6,11 +6,9 @@ using KCViewer.Core.Types.Data;
 using KCViewer.Data.Battle;
 using KCViewer.Data.KCReplayDbSubmission;
 using KCViewer.Data.PoiDbSubmission;
-using KCViewer.Data.Quest;
 using KCViewer.Data.TsunDbSubmission;
 using KCViewer.Services;
 using KCViewer.Utility;
-using KCViewer.Window.Dialog.QuestTrackerManager;
 
 namespace KCViewer.Data;
 
@@ -116,11 +114,6 @@ public sealed class KCDatabase : IKCDatabase
 	/// </summary>
 	public QuestManager Quest { get; private set; }
 
-	/// <summary>
-	/// 任務進捗データ
-	/// </summary>
-	public QuestProgressManager QuestProgress { get; private set; }
-
 
 	/// <summary>
 	/// 戦闘データ
@@ -174,10 +167,10 @@ public sealed class KCDatabase : IKCDatabase
 	public FleetPresetManager FleetPreset { get; private set; }
 
 
-	private QuestTrackerManagerViewModel? _questRequirements;
-	public QuestTrackerManagerViewModel QuestTrackerManagers => _questRequirements ??= new();
-
-	/// <summary>Fork: the quest trackers, ours (Fork/QuestTrackers), in place of the system quest tracker.</summary>
+	/// <summary>
+	/// Fork: the quest trackers, ours (Fork/QuestTrackers), in place of the system quest tracker, the tracker manager
+	/// and the hard-coded quest progress (QuestProgressManager).
+	/// </summary>
 	public Fork.QuestTrackers.QuestTrackerManager QuestTrackers { get; } = new();
 
 	public HomePortSupplyService HomePortSupplyService { get; } = new();
@@ -204,7 +197,6 @@ public sealed class KCDatabase : IKCDatabase
 		Fleet = new FleetManager();
 		Material = new MaterialData();
 		Quest = new QuestManager();
-		QuestProgress = new QuestProgressManager();
 		Battle = new BattleManager();
 		MapArea = new IDDictionary<IMapAreaData>();
 		MapInfo = new IDDictionary<IMapInfoData>();
@@ -263,25 +255,13 @@ public sealed class KCDatabase : IKCDatabase
 			if (temp != null)
 				ShipGroup = temp;
 		}
-		{
-			var temp = QuestProgress.Load();
-			if (temp != null)
-			{
-				if (QuestProgress != null)
-					QuestProgress.RemoveEvents();
-				QuestProgress = temp;
-			}
-		}
 
-		QuestTrackerManagers.Load();
 		QuestTrackers.Load();
 	}
 
 	public void Save()
 	{
 		ShipGroup.Save();
-		QuestProgress.Save();
-		QuestTrackerManagers.Save();
 		QuestTrackers.Save();
 	}
 

@@ -31,7 +31,6 @@ using KCViewer.Utility;
 using KCViewer.ViewModels.Translations;
 using KCViewer.Window;
 using KCViewer.Window.Dialog;
-using KCViewer.Window.Dialog.QuestTrackerManager;
 using KCViewer.Window.Dialog.ResourceChartWPF;
 using KCViewer.Window.Integrate;
 using KCViewer.Window.Settings;
@@ -793,19 +792,6 @@ public partial class FormMainViewModel : ObservableObject
 	private void OpenExtraBrowser()
 	{
 		KCViewer.Window.FormBrowserHost.Instance.Browser.OpenExtraBrowser();
-	}
-
-	[RelayCommand]
-	private void OpenQuestTrackerManager()
-	{
-		if (!KCDatabase.Instance.Quest.IsLoaded)
-		{
-			MessageBox.Show(MainResources.QuestDataNotLoaded, MainResources.ErrorCaption,
-				MessageBoxButton.OK, MessageBoxImage.Error);
-			return;
-		}
-
-		Fork.KcvViews.KcvCalcWindows.Show(KCDatabase.Instance.QuestTrackerManagers); // Fork: KanColleViewer's style
 	}
 
 	[RelayCommand]

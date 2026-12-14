@@ -27,6 +27,11 @@ public static partial class ForkStrings
 		$"任務トラッカーのデータを読み込めませんでした: {reason}",
 		$"Could not read the quest tracker data: {reason}");
 
+	public static string QuestTrackerUserReadFailed(string reason) => T(
+		$"사용자 임무 추적(Record\\QuestTrackers.json)을 읽지 못했습니다: {reason}",
+		$"ユーザーの任務トラッカー(Record\\QuestTrackers.json)を読み込めませんでした: {reason}",
+		$"Could not read the user's quest trackers (Record\\QuestTrackers.json): {reason}");
+
 	public static string QuestTrackerProgressTakenOver(int count) => T(
 		$"이전 임무 추적 진척 {count}개를 옮겼습니다.",
 		$"以前の任務トラッカーの進捗 {count} 件を引き継ぎました。",

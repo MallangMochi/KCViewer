@@ -9,7 +9,6 @@ using KCViewer.Fork;
 using KCViewer.Fork.KcvViews;
 using KCViewer.Observer;
 using KCViewer.Utility;
-using KCViewer.Window.Dialog.QuestTrackerManager.ViewModels;
 
 namespace KCViewer.Window.Wpf.Quest;
 
@@ -84,51 +83,30 @@ public partial class QuestViewModel
 
 	/// <summary>
 	/// A green row (mockup 20261007-quest-complete-rows-v1, approved 2026-10-07 "구현"): the game's 達成 (state 3), or
-	/// the progress the panel shows is full, in the same order as its progress column: the user's tracker, the system
-	/// tracker, the viewer's old progress (dailies, weeklies). A tracker is full when every task reached its count (not
-	/// the average of the tasks' rates, which a task past its count would push to 100% with another at 0).
+	/// the quest's tracker (ours: EO's trackers and the hard-coded progress moved into our data, or the user's own) is
+	/// full: every task reached its count (not the average of the tasks' rates, which a task past its count would push
+	/// to 100% with another at 0).
 	/// </summary>
-	private static bool ForkIsDone(QuestData quest)
-	{
-		if (quest.State is 3) return true;
-
-		KCDatabase db = KCDatabase.Instance;
-		TrackerViewModel? tracker = db.QuestTrackerManagers.GetTrackerById(quest.QuestID);
-
-		if (tracker is { Tasks.Count: > 0 }) return ForkTasksDone(tracker);
-		if (db.QuestTrackers[quest.QuestID] is { Tasks.Count: > 0 } ourTracker) return ourTracker.IsDone;
-		if (db.QuestProgress.Progresses.ContainsKey(quest.QuestID)) return db.QuestProgress[quest.QuestID]?.IsCleared is true;
-
-		return false;
-	}
-
-	private static bool ForkTasksDone(TrackerViewModel tracker) =>
-		tracker.Model.Tasks.All(task => task is not null && task.Progress >= task.Count);
+	private static bool ForkIsDone(QuestData quest) =>
+		quest.State is 3 || KCDatabase.Instance.QuestTrackers[quest.QuestID] is { Tasks.Count: > 0, IsDone: true };
 
 	// The progress menu with our trackers (handoff/quest-tracker-v2-analysis-20261214.md 8절, user's decision
 	// "진행 조건이 단일인 경우 +1 -1 초기화 적용"): 진척 +1 / -1 / 리셋 work on a quest's one task; with more tasks they are
-	// off and 진척 상황 수정 changes them. A quest the viewer's old progress counts keeps its menu as before.
+	// off and 진척 상황 수정 changes them. A quest without a tracker has them all off.
 
-	/// <summary>진척 +1 / -1 / 리셋: a quest with our tracker of one task, or one the viewer's old progress counts.</summary>
-	public bool ForkProgressStepEnabled => SelectedQuest is { } quest && (KCDatabase.Instance.QuestTrackers[quest.QuestId] is { } tracker
-		? tracker.SingleTask is not null
-		: KCDatabase.Instance.QuestProgress.Progresses.ContainsKey(quest.QuestId));
+	/// <summary>진척 +1 / -1 / 리셋: a quest with our tracker of one task.</summary>
+	public bool ForkProgressStepEnabled => SelectedQuest is { } quest && KCDatabase.Instance.QuestTrackers[quest.QuestId]?.SingleTask is not null;
 
 	/// <summary>진척 상황 수정: a quest with our tracker.</summary>
 	public bool ForkModifyProgressEnabled => SelectedQuest is { } quest && KCDatabase.Instance.QuestTrackers[quest.QuestId] is not null;
 
-	/// <summary>+1 or -1 on our tracker's one task; false when the quest has no tracker of ours (the old progress then).</summary>
-	private bool ForkStepTracker(int questId, int step)
+	/// <summary>+1 or -1 on our tracker's one task (the game's 50% / 80% kept, QuestTrackerManager.Step).</summary>
+	private void ForkStepTracker(int questId, int step)
 	{
-		if (KCDatabase.Instance.QuestTrackers[questId] is not { } tracker) return false;
+		if (KCDatabase.Instance.QuestTrackers[questId] is not { SingleTask: not null } tracker) return;
 
-		if (tracker.SingleTask is { } task)
-		{
-			task.Progress += step;
-			Updated();
-		}
-
-		return true;
+		KCDatabase.Instance.QuestTrackers.Step(tracker, step);
+		Updated();
 	}
 
 	private static void ForkModifyProgress(int questId)

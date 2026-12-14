@@ -309,7 +309,6 @@ public partial class App
 			.AddSingleton<SenkaViewerTranslationViewModel>()
 			.AddSingleton<DialogEquipmentListTranslationViewModel>()
 			.AddSingleton<AirDefenseTranslationViewModel>()
-			.AddSingleton<QuestTrackerManagerTranslationViewModel>()
 			.AddSingleton<EventLockPlannerTranslationViewModel>()
 			.AddSingleton<ShipFilterTranslationViewModel>()
 			.AddSingleton<AirControlSimulatorTranslationViewModel>()

@@ -14,8 +14,6 @@ public class destroyitem2 : APIBase
 		KCDatabase db = KCDatabase.Instance;
 
 		// 削除処理が終わってからだと装備データが取れないため
-		db.QuestProgress.EquipmentDiscarded(APIName, data);
-		db.QuestTrackerManagers.EquipmentDiscarded(APIName, data);
 		db.QuestTrackers.EquipmentDiscarded(data);
 
 		Dictionary<string, int> itemsDestroyed = new Dictionary<string, int>();

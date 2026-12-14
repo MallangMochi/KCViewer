@@ -12,7 +12,6 @@ using KCViewer.Avalonia.ExpeditionCalculator;
 using KCViewer.Core.Types;
 using KCViewer.Data;
 using KCViewer.ViewModels;
-using KCViewer.Window.Dialog.QuestTrackerManager;
 using KCViewer.Window.Settings.BGM;
 using KCViewer.Window.Tools.AirDefense;
 using KCViewer.Window.Tools.EventLockPlanner;
@@ -51,12 +50,6 @@ public static class KcvCalcWindows
 	/// (mockup 20261006-expedition-calculator-v2).
 	/// </summary>
 	public static void Show(ExpeditionCalculatorViewModel viewModel) => Show(() => new KcvExpeditionCalculatorWindow(viewModel));
-
-	/// <summary>
-	/// Called where the viewer opens its quest tracker manager (the tool menu, the quest panel's 추적기 관리) (mockup
-	/// 20261006-quest-tracker-v2).
-	/// </summary>
-	public static void Show(QuestTrackerManagerViewModel viewModel) => Show(() => new KcvQuestTrackerManagerWindow(viewModel));
 
 	/// <summary>
 	/// Called where the viewer opens 칸무스 수집 진행도 (mockup 20261006-kancolle-progress-v3). Its view model reads the

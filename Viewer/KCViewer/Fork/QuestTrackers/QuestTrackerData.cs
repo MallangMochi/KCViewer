@@ -19,6 +19,12 @@ public sealed class TrackerDefinition
 	public int QuestId { get; init; }
 	public List<TrackerTask?> Tasks { get; init; } = [];
 	public TrackerConditionSet Conditions { get; init; } = new();
+
+	/// <summary>
+	/// Ours: the game's counter of this quest is shared with another quest and runs this many ahead (the viewer's
+	/// SharedCounterShift before: development, construction, scrap quests); used reading the game's 50% / 80%.
+	/// </summary>
+	public int SharedCounterShift { get; init; }
 }
 
 public sealed class TrackerConditionSet
@@ -220,6 +226,65 @@ public sealed class EquipmentIconTypeScrapTask : TrackerTask
 	public EquipmentIconType IconType { get; init; }
 }
 
+// Ours from 100: the viewer's hard-coded quest progress moved into the data ("하드코딩 자료도 모두 새 추적기로 이전해 통합",
+// handoff 8.6.1; texts as mockup 20261214-quest-tracker-hardcoded-v4, approved "시안 4 승인").
+
+/// <summary>
+/// 100 (ours): a battle won with the rank (Any: any result) on one of the maps (any map without one), at a boss only
+/// when BossOnly; with Gauge, on 7-2 / 7-3 only the boss of that gauge. A convoy escort success (event 8) counts as a
+/// result of Any, at the boss when it is the end of the route.
+/// </summary>
+public sealed class BattleTask : TrackerTask
+{
+	public List<MapRef> Maps { get; init; } = [];
+	public bool BossOnly { get; init; }
+	public BattleRank Rank { get; init; } = BattleRank.Any;
+	public int? Gauge { get; init; }
+}
+
+/// <summary>101 (ours): one of the expeditions succeeded (any expedition without one).</summary>
+public sealed class ExpeditionsTask : TrackerTask
+{
+	public List<int> ExpeditionIds { get; init; } = [];
+}
+
+/// <summary>102 (ours): an enemy ship of one of the types sunk in a battle.</summary>
+public sealed class SinkTask : TrackerTask
+{
+	public List<ShipTypes> ShipTypes { get; init; } = [];
+}
+
+/// <summary>
+/// 103-111 (ours): something done in port or at sea, counted once each time: 103 a sortie, 104 a boss battle (any
+/// result), 105 a construction, 106 a development (each try of a triple one), 107 a docking, 108 a supply,
+/// 109 a modernization that succeeded, 110 a ship dismantled (each ship), 111 an improvement tried.
+/// </summary>
+public sealed class EventTask : TrackerTask
+{
+	public const int Sortie = 103, BossReach = 104, Construction = 105, Development = 106, Docking = 107, Supply = 108,
+		Modernization = 109, Dismantle = 110, Improvement = 111;
+
+	[JsonPropertyName("type")]
+	public int Type { get; init; }
+}
+
+/// <summary>112 (ours): equipment scrapped: each piece when CountsAmount, else once each time.</summary>
+public sealed class DiscardTask : TrackerTask
+{
+	public bool CountsAmount { get; init; }
+}
+
+/// <summary>
+/// 113 (ours): pieces scrapped whose Kind is one of the values: Id (equipment id), CardType (the picture book's type),
+/// Category (equipment type) or IconType; each piece when CountsAmount, else once each time.
+/// </summary>
+public sealed class DiscardKindTask : TrackerTask
+{
+	public string Kind { get; init; } = "Category";
+	public List<int> Values { get; init; } = [];
+	public bool CountsAmount { get; init; } = true;
+}
+
 /// <summary>A task type this viewer does not know: it never counts.</summary>
 public sealed class UnknownTask(int type) : TrackerTask
 {
@@ -297,6 +362,12 @@ public sealed class TrackerTaskConverter : JsonConverter<TrackerTask>
 			8 => json.Deserialize<EquipmentCategoryScrapTask>(options),
 			9 => json.Deserialize<EquipmentCardTypeScrapTask>(options),
 			10 => json.Deserialize<EquipmentIconTypeScrapTask>(options),
+			100 => json.Deserialize<BattleTask>(options),
+			101 => json.Deserialize<ExpeditionsTask>(options),
+			102 => json.Deserialize<SinkTask>(options),
+			>= EventTask.Sortie and <= EventTask.Improvement => json.Deserialize<EventTask>(options),
+			112 => json.Deserialize<DiscardTask>(options),
+			113 => json.Deserialize<DiscardKindTask>(options),
 			_ => new UnknownTask(type) { Count = json.TryGetProperty("Count", out JsonElement c) && c.TryGetInt32(out int n) ? n : 0 },
 		};
 	}

@@ -50,34 +50,30 @@ public class QuestManager : APIWrapper
 	{
 		base.LoadFromResponse(apiname, (object)data);
 
-		var progress = KCDatabase.Instance.QuestProgress;
+		// Fork: when the quest list came last, kept by the quest trackers (the hard-coded progress's before)
+		DateTime lastUpdate = KCDatabase.Instance.QuestTrackers.LastQuestListUpdate;
 
 		//周期任務削除
-		if (DateTimeHelper.IsCrossedDay(progress.LastUpdateTime, 5, 0, 0))
+		if (DateTimeHelper.IsCrossedDay(lastUpdate, 5, 0, 0))
 		{
-			progress.Progresses.RemoveAll(p => p.GetProgressResetType() is QuestResetType.Daily);
 			Quests.RemoveAll(q => q.Type == 1 || q.QuestID == 211 /* 空母3 */ || q.QuestID == 212 /* 輸送5 */ || q.QuestID == 311 /* 演習勝利7 */  );
 		}
-		if (DateTimeHelper.IsCrossedWeek(progress.LastUpdateTime, DayOfWeek.Monday, 5, 0, 0))
+		if (DateTimeHelper.IsCrossedWeek(lastUpdate, DayOfWeek.Monday, 5, 0, 0))
 		{
-			progress.Progresses.RemoveAll(p => p.QuestType == 2);
 			Quests.RemoveAll(q => q.Type == 2);
 		}
-		if (DateTimeHelper.IsCrossedMonth(progress.LastUpdateTime, 1, 5, 0, 0))
+		if (DateTimeHelper.IsCrossedMonth(lastUpdate, 1, 5, 0, 0))
 		{
-			progress.Progresses.RemoveAll(p => p.QuestType == 3);
 			Quests.RemoveAll(q => q.Type == 3);
 		}
-		if (DateTimeHelper.IsCrossedQuarter(progress.LastUpdateTime, 0, 1, 5, 0, 0))
+		if (DateTimeHelper.IsCrossedQuarter(lastUpdate, 0, 1, 5, 0, 0))
 		{
-			progress.Progresses.RemoveAll(p => p.QuestType == 5);
 			Quests.RemoveAll(p => p.Type == 5);
 		}
 		for (int i = 1; i <= 12; i++)
 		{
-			if (DateTimeHelper.IsCrossedYear(progress.LastUpdateTime, i, 1, 5, 0, 0))
+			if (DateTimeHelper.IsCrossedYear(lastUpdate, i, 1, 5, 0, 0))
 			{
-				progress.Progresses.RemoveAll(p => p.QuestType == 100 + i);
 				Quests.RemoveAll(p => p.LabelType == 100 + i);
 			}
 		}
@@ -149,7 +145,7 @@ public class QuestManager : APIWrapper
 	}
 
 
-	// QuestProgressManager から呼ばれます
+	// Fork: called by the quest trackers (Fork/QuestTrackers) when their progress changes
 	internal void OnQuestUpdated()
 	{
 		QuestUpdated();

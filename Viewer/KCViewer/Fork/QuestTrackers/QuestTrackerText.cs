@@ -33,6 +33,18 @@ public static class QuestTrackerText
 			EquipmentCategoryScrapTask t => (KCDatabase.Instance.EquipmentTypes[(int)t.Category]?.NameEN ?? $"#{(int)t.Category}") + Pieces(t.Count),
 			EquipmentCardTypeScrapTask t => $"{QuestTracking.Illust}[{t.CardType.TranslatedName()}]" + Pieces(t.Count),
 			EquipmentIconTypeScrapTask t => $"{QuestTracking.Icon}[{t.IconType.TranslatedName()}]" + Pieces(t.Count),
+			// ours: the hard-coded progress's words (Progress*.GetClearCondition before)
+			BattleTask t => Maps(t.Maps) + (t.BossOnly ? QuestTracking.ClearConditionBoss : "") + BattleRankText(t.Rank) + t.Count
+				+ (t.Gauge is { } gauge ? string.Format(QuestTracking.GaugeIndex, gauge) : ""),
+			ExpeditionsTask t => t.ExpeditionIds.Count > 0
+				? string.Join("/", t.ExpeditionIds.Order().Select(Expedition)) + " x " + t.Count
+				: QuestTracking.Expedition + t.Count,
+			SinkTask t => string.Join("・", t.ShipTypes.Order().Select(s => KCDatabase.Instance.ShipTypes[(int)s]?.NameEN ?? $"#{(int)s}"))
+				+ QuestTracking.Sunk + t.Count,
+			EventTask t => EventText(t.Type) + t.Count,
+			DiscardTask t => QuestTracking.Discard + t.Count + (t.CountsAmount ? QuestTracking.NumberOfPieces : QuestTracking.NumberOfTimes),
+			DiscardKindTask t => string.Join("・", t.Values.Order().Select(v => DiscardValue(t.Kind, v)))
+				+ QuestTracking.Discard + t.Count + (t.CountsAmount ? QuestTracking.NumberOfPieces : QuestTracking.NumberOfTimes),
 			_ => QuestTrackerManagerResources.UnknownTask,
 		};
 
@@ -59,6 +71,44 @@ public static class QuestTrackerText
 		BattleRank.B => "",
 		BattleRank.A or BattleRank.S or BattleRank.SS => Constants.GetWinRank((int)rank) + QuestTracking.ClearConditionRankVictories,
 		_ => QuestTracking.ClearConditionBattle,
+	};
+
+	private static string Maps(List<MapRef> maps) => string.Join("・", maps
+		.Select(m => m.AreaId * 10 + m.InfoId)
+		.Order()
+		.Select(n => $"{n / 10}-{n % 10}"));
+
+	/// <summary>The hard-coded battle's rank words: 도착 (any), 전투 (E), D이상, 승리 (B), A승리.</summary>
+	private static string BattleRankText(BattleRank rank) => rank switch
+	{
+		BattleRank.Any => QuestTracking.ClearConditionClear,
+		BattleRank.D or BattleRank.C => Constants.GetWinRank((int)rank) + QuestTracking.ClearConditionOrHigher,
+		BattleRank.B => QuestTracking.ClearConditionVictories,
+		BattleRank.A or BattleRank.S or BattleRank.SS => Constants.GetWinRank((int)rank) + QuestTracking.ClearConditionRankVictories,
+		_ => QuestTracking.ClearConditionBattle,
+	};
+
+	private static string EventText(int type) => type switch
+	{
+		EventTask.Sortie => QuestTracking.Sortie,
+		EventTask.BossReach => QuestTracking.ClearConditionBoss + QuestTracking.ClearConditionClear,
+		EventTask.Construction => QuestTracking.Construction,
+		EventTask.Development => QuestTracking.Development,
+		EventTask.Docking => QuestTracking.Repair,
+		EventTask.Supply => QuestTracking.Supply,
+		EventTask.Modernization => QuestTracking.Modernization,
+		EventTask.Dismantle => QuestTracking.Dismantlement,
+		EventTask.Improvement => QuestTracking.Improvement,
+		_ => "?",
+	};
+
+	private static string DiscardValue(string kind, int value) => kind switch
+	{
+		"Id" => KCDatabase.Instance.MasterEquipments[value]?.NameEN ?? $"#{value}",
+		"CardType" => $"{QuestTracking.Illust}[{value}]",
+		"Category" => KCDatabase.Instance.EquipmentTypes[value]?.NameEN ?? $"#{value}",
+		"IconType" => $"{QuestTracking.Icon}[{value}]",
+		_ => $"???[{value}]",
 	};
 
 	private static string ExerciseRank(BattleRank rank) => rank switch
